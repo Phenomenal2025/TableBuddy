@@ -25,7 +25,7 @@ const OUT=path.resolve(process.env.TABLEBUDDY_EVIDENCE_DIR||path.resolve(__dirna
   await page.locator('#intro-icebreaker').click();
   assert.notEqual(await page.locator('#intro-icebreaker .icebreaker-text').innerText(),beforeTip);
   await page.screenshot({path:path.join(OUT,'intro-portal.png'),fullPage:true,animations:'disabled'});
-  await page.locator('#auth-nickname').fill('树蓉桌长');
+  await page.locator('#auth-nickname').fill('周末桌长');
   await page.locator('#auth-passcode').fill('aqua2026');
   await page.locator('#auth-badge').fill('星海桌游社');
   await page.locator('#auth-submit').click();
@@ -46,7 +46,7 @@ const OUT=path.resolve(process.env.TABLEBUDDY_EVIDENCE_DIR||path.resolve(__dirna
   assert.equal(await page.locator('#lobby-game-grid .lobby-game-card').count(),6);
   await page.locator('#mode').filter({hasText:'规则检索模式'}).waitFor();
   assert.equal(await page.locator('.brand-name').innerText(),'开局搭子');
-  assert.match(await page.locator('#host-badge').innerText(),/星海桌游社 · 树蓉桌长/);
+  assert.match(await page.locator('#host-badge').innerText(),/星海桌游社 · 周末桌长/);
   assert.match(await page.title(),/开局搭子 TableBuddy/);
   await page.screenshot({path:path.join(OUT,'desktop-lobby.png'),fullPage:true,animations:'disabled'});
   await page.reload();

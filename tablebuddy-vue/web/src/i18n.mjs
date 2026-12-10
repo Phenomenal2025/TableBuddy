@@ -24,7 +24,7 @@ Object.assign(messages.zh, {
   authTitle:'轻量桌长通行证（可选）',
   authSub:'本机低内存签名认证（<64KB），首次输入自动创建，也可直接跳过。',
   authNickname:'桌长昵称',
-  authNicknamePh:'如：树蓉桌长 / 推理社长',
+  authNicknamePh:'如：xx桌长/xx社长',
   authPasscode:'通行口令（4位以上）',
   authPasscodePh:'输入4至32位口令',
   authBadge:'门店或社团冠名（选填）',

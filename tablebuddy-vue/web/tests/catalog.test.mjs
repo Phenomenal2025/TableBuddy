@@ -184,12 +184,12 @@ test('低内存访客识别与轻量桌长通行证有界存储及HTTP接口正�
   for (let i = 0; i < 600; i++) store.markVisitorSeen('10.0.0.' + i);
   assert.ok(store.stats().visitors <= 512);
 
-  const created = store.authenticate({username: '树蓉桌长', passcode: 'aqua2026', badge: '星海桌游吧'});
+  const created = store.authenticate({username: '周末桌长', passcode: 'aqua2026', badge: '星海桌游吧'});
   assert.equal(created.created, true);
-  assert.deepEqual(store.verifyToken(created.token), {username: '树蓉桌长', badge: '星海桌游吧'});
-  const again = store.authenticate({username: '树蓉桌长', passcode: 'aqua2026'});
+  assert.deepEqual(store.verifyToken(created.token), {username: '周末桌长', badge: '星海桌游吧'});
+  const again = store.authenticate({username: '周末桌长', passcode: 'aqua2026'});
   assert.equal(again.created, false);
-  assert.throws(() => store.authenticate({username: '树蓉桌长', passcode: 'wrong'}), {status: 401});
+  assert.throws(() => store.authenticate({username: '周末桌长', passcode: 'wrong'}), {status: 401});
 
   const server = createApp();
   server.listen(0, '127.0.0.1');
