@@ -1,10 +1,27 @@
+import {extraGames} from './games-catalog.mjs';
+
 export const game = {
   id: 'no-thanks-base', version: 'amigo-2024-base-v1',
-  title: 'No Thanks!', subtitle: '基础玩法带新助手', minPlayers: 3, maxPlayers: 7,
+  title: 'No Thanks!', subtitle: '基础玩法带新助手',
+  icon: 'chips',
+  category: '轻策卡牌 · 3至7人',
+  editionText: 'AMIGO 2024基础玩法 · 不含特效卡',
+  summary: '3分钟破冰神作：面对高分数字牌，选收下牌面筹码还是付1枚筹码甩给下家，连号只算最小值的心理博弈。',
+  sampleQuestion: '例如：我没有筹码了，还能拒收吗？',
+  minPlayers: 3, maxPlayers: 7, defaultPlayers: 4,
   startingChips: {3: 11, 4: 11, 5: 11, 6: 9, 7: 7}, setupStepId: 'setup',
   cardRange: {min: 3, max: 35},
   scope: '依据AMIGO 2024英文规则整理，仅含基础玩法；不含绿色、粉色特效卡。',
   source: { title: 'AMIGO 2024 English Rules', url: 'https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf' },
+  enMeta: {
+    title: 'No Thanks!',
+    subtitle: 'A guide to the base game',
+    category: 'Light Card · 3–7P',
+    editionText: 'AMIGO 2024 base game · No special cards',
+    summary: 'Fast 3-minute icebreaker: take the number card and its counters, or pay 1 counter to pass it left while chaining consecutive runs.',
+    sampleQuestion: 'For example: can I refuse with no counters?',
+    scope: 'Based on AMIGO’s 2024 English base rules. Green and pink special cards are excluded.',
+  },
   rules: [
     {id:'R1',title:'人数',page:'1',text:'基础玩法支持3至7人。',terms:['人数','几人','几个人','两人','2人','八人','8人','三人','七人']},
     {id:'R2',title:'牌堆',page:'2',text:'数字牌为3至35。洗牌后不看牌移出9张，留下24张；基础局不加入特效卡。',terms:['准备','牌堆','移出','九张','9张','多少张','数字牌','特效','扩展','绿','粉','范围']},
@@ -44,10 +61,53 @@ const englishSteps = [
 ];
 for(const rule of game.rules)rule.en=englishRules[rule.id];
 for(let i=0;i<game.steps.length;i++)game.steps[i].en=englishSteps[i];
-export function gameFor(language='zh') {
-  if(language!=='en')return game;
-  return {...game,subtitle:'A guide to the base game',scope:'Based on AMIGO’s 2024 English base rules. Green and pink special cards are excluded.',rules:game.rules.map(rule=>({...rule,...rule.en})),steps:game.steps.map(step=>({...step,...step.en}))};
+
+export const games = [game, ...extraGames];
+const gamesById = new Map(games.map(item => [item.id, item]));
+
+export function findGame(gameId) {
+  return gamesById.get(gameId) || null;
 }
-export function sourcesFor(ids,language='zh') {
-  return gameFor(language).rules.filter(rule=>ids.includes(rule.id)).map(({id,title,text,page})=>({id,title,text,page:language==='en'?page.replace('至','–'):page,url:game.source.url+'#page='+page.split('至')[0]}));
+
+export function gameFor(language = 'zh', gameId = game.id) {
+  const target = findGame(gameId) || game;
+  if (language !== 'en') return target;
+  return {
+    ...target,
+    ...target.enMeta,
+    rules: target.rules.map(rule => ({...rule, ...rule.en})),
+    steps: target.steps.map(step => ({...step, ...step.en})),
+  };
+}
+
+export function listGames(language = 'zh') {
+  return games.map(item => {
+    const localized = gameFor(language, item.id);
+    return {
+      id: localized.id,
+      version: localized.version,
+      title: localized.title,
+      subtitle: localized.subtitle,
+      category: localized.category,
+      icon: localized.icon || 'cards',
+      editionText: localized.editionText,
+      summary: localized.summary || localized.subtitle,
+      sampleQuestion: localized.sampleQuestion,
+      minPlayers: localized.minPlayers,
+      maxPlayers: localized.maxPlayers,
+      defaultPlayers: localized.defaultPlayers,
+      source: localized.source,
+    };
+  });
+}
+
+export function sourcesFor(ids, language = 'zh', gameId = game.id) {
+  const target = gameFor(language, gameId);
+  return target.rules
+    .filter(rule => ids.includes(rule.id))
+    .map(({id, title, text, page}) => ({
+      id, title, text,
+      page: language === 'en' ? page.replace('至', '–') : page,
+      url: target.source.url + '#page=' + page.split('至')[0],
+    }));
 }

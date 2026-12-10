@@ -1,7 +1,7 @@
 import {onScopeDispose, ref, watch} from 'vue';
-import {game} from '../game.mjs';
+import {game, findGame} from '../game.mjs';
 
-export function useAssistant({language, stepIndex, t, onAnswered}) {
+export function useAssistant({language, gameId, stepIndex, t, onAnswered}) {
   const asking = ref(false);
   const answer = ref(null);
   const errorText = ref('');
@@ -17,10 +17,12 @@ export function useAssistant({language, stepIndex, t, onAnswered}) {
     errorText.value = '';
   }
   watch(language, clear, {flush: 'sync'});
+  if (gameId) watch(gameId, clear, {flush: 'sync'});
   onScopeDispose(clear);
 
   async function ask(question) {
     if (asking.value || !question.trim()) return;
+    const target = findGame(gameId?.value ?? game.id) || game;
     const id = ++requestId;
     const activeController = new AbortController();
     controller = activeController;
@@ -33,7 +35,7 @@ export function useAssistant({language, stepIndex, t, onAnswered}) {
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', 'Accept-Language': language.value},
-        body: JSON.stringify({gameId: game.id, gameVersion: game.version,
+        body: JSON.stringify({gameId: target.id, gameVersion: target.version,
           stepIndex: stepIndex.value, question: question.trim(), language: language.value}),
         signal: activeController.signal,
       });

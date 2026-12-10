@@ -20,13 +20,16 @@
 
 | 功能 | 说明 |
 |---|---|
-| 分步带新 | 按目标、准备、行动、回合交接、计分、首轮练习推进 |
-| 根据经验调整 | 新手查看完整解释，熟手使用简版说明；准备提示按人数调整 |
+| 多游戏与零剧透导引 | Vue版内置6款桌游与剧本杀（No Thanks!、UNO、三国杀、鹅鸭杀、永世侵入：奥德赛、第七号嫌疑人），原生版保留单款基线 |
+| 三级天蓝水蓝界面（Vue版） | 新访客星芒水波引入门户 → 第一级双层蓝白遮罩交互大厅（白底蓝碎花＋鼠标/手指滑动显露蓝底白色花体字圆） → 第二级静态护眼专注教学台 |
+| 轻量桌长通行证（Vue版） | 可选的无数据库低内存（`<64KB`）昵称通行证与门店/社团冠名徽章，也支持免登录直接开局 |
+| 分步带新 | 按目标、准备、行动、回合交接、计分/推理、首轮练习推进 |
+| 根据经验与人数调整 | 新手查看完整解释，熟手使用简版说明；开局提示按所选游戏与本桌人数动态生成 |
 | 按需举例与回看 | 举例不跳步，也可以返回上一步重新确认 |
 | 人工确认 | 有争议时暂停教学，由组局者核对后继续 |
-| 规则查询 | 检索当前版本的规则条目，附出处和出版商PDF页码链接 |
+| 规则查询 | 检索当前所选游戏版本的规则条目，附出处链接 |
 | 可选模型解释 | 配置服务端模型后请求解释，失败时回退到规则片段 |
-| 中英切换 | 界面、教学、例子、规则片段和提示支持中文与英文 |
+| 中英切换 | 界面、玩法简介、教学、例子、规则片段和提示支持中文与英文 |
 | 本机进度 | 保存未结束的教学，刷新后手动恢复；语言切换保留进度 |
 | 日志导出 | 导出本机教学事件，便于复查操作过程 |
 
@@ -53,7 +56,9 @@
 | 界面更新 | JavaScript操作页面元素 | Vue模板和响应式状态 |
 | 安装与编译 | 无需安装第三方npm运行依赖，无需编译 | 首次安装依赖，运行前编译 |
 | 修改预览 | 修改后刷新页面 | 开发模式支持热更新 |
-| 适合用途 | 学习网页基础、理解完整请求过程 | 继续增加功能、练习组件化开发 |
+| 界面形态 | 单页暖白卡片基线 | 天蓝/水蓝立体毛玻璃三级界面（引入门户 → 动态大厅 → 静态教学台） |
+| 规则库规模 | 1款（No Thanks!基础版） | 6款（No Thanks!、UNO、三国杀、鹅鸭杀、永世侵入：奥德赛、第七号嫌疑人） |
+| 适合用途 | 学习网页基础、理解完整请求过程 | 继续增加功能、多游戏扩展与线下门店/社团演示 |
 
 后续开发可从Vue版开始，原生版适合对照学习。两个版本分别保留自己的Node后端、规则包和教学逻辑，可以独立运行。它们通过目录指纹和版本区分服务，启动时会避让其他项目占用的端口。
 
@@ -148,7 +153,7 @@ flowchart TD
     I -->|Fail| G
 ```
 
-教学进度由明确的状态逻辑控制，模型不决定玩家是否完成教学。原生版使用页面事件和DOM更新；Vue版由 `App.vue` 组合6个界面组件，并使用 `composables/` 管理语言、教学和问答状态。
+教学进度由明确的状态逻辑控制，模型不决定玩家是否完成教学。原生版使用页面事件和DOM更新；Vue版由 `App.vue` 组合9个界面组件（含新访客星芒引入门户、第一级动态流光大厅与第二级静态专注教学台），并使用 `composables/` 管理语言、门户层级/轻量通行证、教学和问答状态。
 
 ### 仓库导航
 
@@ -156,21 +161,23 @@ flowchart TD
 .
 ├─ README.md                         两个版本的统一介绍
 ├─ tablebuddy-vanilla/
-│  ├─ web/                          原生网页版
+│  ├─ web/                          原生网页版（单游戏基线）
 │  └─ docs/images/                   界面截图
 ├─ tablebuddy-vue/
 │  ├─ web/
-│  │  ├─ src/App.vue                 Vue页面总装
-│  │  ├─ src/components/             6个界面组件
-│  │  ├─ src/composables/            语言、教学和问答状态
-│  │  ├─ src/game.mjs                规则、教学步骤与出处
-│  │  ├─ src/core.mjs                教学状态与计分逻辑
-│  │  ├─ src/assistant.mjs           服务端检索、模型适配与回退
+│  │  ├─ src/App.vue                 Vue三级页面总装与点击水波画布
+│  │  ├─ src/components/             9个界面组件（引入页、背景、大厅与教学问答）
+│  │  ├─ src/composables/            语言、门户登录、教学和问答状态
+│  │  ├─ src/game.mjs                默认游戏与多游戏统一检索导出
+│  │  ├─ src/games-catalog.mjs       新增5款桌游与剧本杀双语规则包
+│  │  ├─ src/portal-store.mjs        低内存（<64KB）访客IP摘要与轻量通行证
+│  │  ├─ src/core.mjs                跨游戏教学状态与计分逻辑
+│  │  ├─ src/assistant.mjs           服务端按游戏检索、模型适配与回退
 │  │  ├─ scripts/                    编译启动与开发服务
-│  │  ├─ tests/                      开发验证
-│  │  └─ server.mjs                  资源与API服务
-│  ├─ vue-migration.md                 重构说明及修改入口
-│  └─ docs/images/                   Vue版截图
+│  │  ├─ tests/                      自动化与三级界面浏览器验证
+│  │  └─ server.mjs                  资源、状态、轻量通行证与问答API服务
+│  ├─ vue-migration.md               重构说明及修改入口
+│  └─ docs/images/                   Vue版天蓝水蓝界面截图
 └─ .gitignore                        排除报告、依赖与制作资料
 ```
 
@@ -202,7 +209,7 @@ Vue版另提供 `npm run test:startup`，覆盖生产启动、重复启动、端
 
 ### 规则范围与后续计划
 
-首个规则包为 **No Thanks!基础玩法**，依据[AMIGO 2024英文规则](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)整理，不含特效卡。中英内容均为项目教学摘要，使用前应核对实体游戏及规则版本。
+原生版保留首个规则包 **No Thanks!基础玩法**（依据[AMIGO 2024英文规则](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)整理，不含特效卡）用于对照学习；**Vue版**在此基础上扩展为多游戏目录，内置 **No Thanks!**、**UNO 经典版**、**三国杀·标准身份局**、**鹅鸭杀**、**《永世侵入：奥德赛》序章导引**与**《第七号嫌疑人》零剧透开本助手**共6款中英双语教学与检索包。中英内容均为项目教学摘要，使用前应核对实体游戏及规则版本。
 
 后续将继续验证真实模型回答，开展手机与微信内访问测试，再组织新手局，记录教学耗时、重复解释、规则错误、操作负担和再次使用意愿，进而探索按场使用的付费可能。
 
@@ -222,13 +229,16 @@ This repository contains two independently runnable web editions: **vanilla** an
 
 | Feature | Implementation |
 |---|---|
-| Guided teaching | Objective, setup, actions, turn handover, scoring and a practice round |
-| Experience-aware explanations | Full or short descriptions, with setup guidance based on player count |
+| Multi-game catalog (Vue) | 6 bilingual packages (No Thanks!, UNO Classic, SanGuoSha, Goose Goose Duck, Aeon Trespass: Odyssey, spoiler-free Suspect No. 7); vanilla keeps the single-game baseline |
+| Three-stage Sky-Aqua UI (Vue) | New-visitor starlight intro portal → Tier 1 dual-layer floral/blue-calligraphy spotlight lobby (mouse & touch-slide reveal) → Tier 2 static focus workspace |
+| Lightweight Host Pass (Vue) | Optional zero-DB, ultra-low-memory (`<64KB`) signed nickname pass and custom venue/club header badge, alongside instant guest access |
+| Guided teaching | Objective, setup, actions, turn handover, scoring/deduction and a practice round |
+| Experience & headcount-aware | Full or short descriptions, with dynamic setup guidance tailored to the selected game and player count |
 | Examples and review | Request an example without advancing, or return to the previous step |
 | Host confirmation | Pause disputed steps and resume after the host checks |
-| Rule lookup | Retrieve edition-specific excerpts with source IDs and publisher PDF page links |
+| Rule lookup | Retrieve game- and edition-specific excerpts with source links |
 | Optional model explanations | Use a server-configured model and fall back to excerpts on failure |
-| Chinese and English | Localized interface, teaching steps, examples, excerpts and messages |
+| Chinese and English | Localized interface, game summaries, teaching steps, examples, excerpts and messages |
 | Local progress | Restore an unfinished guide after a reload; language changes preserve progress |
 | Event export | Download local teaching events for review |
 
@@ -255,7 +265,9 @@ Mobile images are browser viewport simulations.
 | UI updates | DOM manipulation and event handlers | Templates and reactive state |
 | Setup | No third-party npm runtime dependencies or build step | Dependency installation and frontend build |
 | Editing | Refresh after changes | Hot updates in development mode |
-| Useful for | Learning web fundamentals and request handling | Further development and component-based organization |
+| Layout & visuals | Single-page warm-paper baseline | 3-stage Sky-Aqua glassmorphic UI (Intro Portal → Dynamic Lobby → Static Workspace) |
+| Game catalog | 1 game (No Thanks! base game) | 6 games (No Thanks!, UNO, SanGuoSha, Goose Goose Duck, Aeon Trespass, Suspect No. 7) |
+| Useful for | Learning web fundamentals and request handling | Further development, multi-game expansion and venue/club demos |
 
 Use the Vue edition for further development and the vanilla edition for comparison. Each retains its own Node backend, rules and teaching logic. Folder fingerprints and versions distinguish running services; occupied ports trigger another port. Browser progress is origin-specific and does not automatically move between ports or editions. Neither edition shares multiplayer state.
 
@@ -315,16 +327,17 @@ Restart the old service after changes. The adapter follows the DeepSeek Chat Com
 
 “Model configured” means configuration was found, not that live behavior has been verified. The backend validates game versions, question length, output structure and source IDs. Missing evidence, request failures and invalid citations lead to excerpts and host confirmation. Valid source IDs do not guarantee a correct explanation.
 
-Both editions follow the architecture shown above: browser teaching state and local progress, a Node question endpoint, edition-specific retrieval, optional server-side model calls, and output validation or fallback. Explicit state logic controls teaching progress. The Vue edition composes six UI components in `App.vue`, with composables for locale, teaching/storage and requests.
+Both editions follow the architecture shown above: browser teaching state and local progress, a Node question endpoint, edition-specific retrieval, optional server-side model calls, and output validation or fallback. Explicit state logic controls teaching progress. The Vue edition composes nine UI components in `App.vue` across its three-stage Sky-Aqua interface, with composables for locale, portal/lightweight auth, teaching/storage and requests.
 
 ### Repository guide
 
 | Path | Contents |
 |---|---|
-| `tablebuddy-vanilla/web/` | Vanilla frontend, Node API and tests |
-| `tablebuddy-vue/web/` | Vue frontend, Node API, build/start scripts and tests |
-| `tablebuddy-vue/web/src/components/` | Header, setup, lesson, completion, rule lookup and source lists |
-| `tablebuddy-vue/web/src/composables/` | Locale, teaching/storage and cancellable request state |
+| `tablebuddy-vanilla/web/` | Vanilla single-game baseline frontend, Node API and tests |
+| `tablebuddy-vue/web/` | Vue multi-game 3-stage frontend, Node API, build/start scripts and tests |
+| `tablebuddy-vue/web/src/components/` | Intro portal, dynamic/static hero backdrop, Tier 1 game lobby, header, setup, lesson, completion, rule lookup and source lists |
+| `tablebuddy-vue/web/src/composables/` | Locale, portal stage & Host Pass, teaching/storage and cancellable request state |
+| `tablebuddy-vue/web/src/games-catalog.mjs` & `portal-store.mjs` | Additional 5 bilingual game packages and bounded `<64KB` visitor IP / Host Pass store |
 | Each edition’s `src/game.mjs` and `src/core.mjs` | Rules, teaching steps, state transitions and scoring |
 | Each edition’s `src/assistant.mjs` | Server-side retrieval, model adapter and fallback |
 | Each edition’s `docs/images/` | Screenshots |
@@ -355,7 +368,7 @@ Local command-line clients may omit Origin. Browser cross-site requests are reje
 
 ### Rules and next steps
 
-The first rules package is **No Thanks!, base game**, summarized from [AMIGO’s 2024 English rules](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf), excluding special cards. Both languages are project teaching summaries. Verify the physical game and edition before use.
+The vanilla edition retains the initial **No Thanks!, base game** package (summarized from [AMIGO’s 2024 English rules](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf), excluding special cards) as a baseline, while the **Vue edition** expands into a 6-game bilingual catalog adding **UNO Classic**, **SanGuoSha: Role Mode**, **Goose Goose Duck**, **Aeon Trespass: Odyssey (Prelude)** and a spoiler-free **Suspect No. 7** murder-mystery briefing. Both languages are project teaching summaries. Verify the physical game and edition before use.
 
 Next steps are live model evaluation, phone and WeChat testing, then real newcomer sessions measuring teaching time, repeated explanations, rule mistakes, interaction burden and reuse intent, followed by payment experiments.
 

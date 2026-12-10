@@ -28,13 +28,16 @@
 
 | 功能 | 当前实现 |
 |---|---|
+| 三级天蓝水蓝架构 | 新访客星芒水波引入门户 → 第一级双层蓝白圆形遮罩大厅（白底蓝碎花＋鼠标/手指滑动显露80%至20%渐变蓝底白色花体字） → 第二级静态护眼教学台 |
+| 轻量桌长通行证 | 可选的零数据库低内存（`<64KB`）昵称口令通行证与门店/社团冠名页头徽章；支持免登录直接体验及离线本机回退 |
+| 多游戏与零剧透保护 | 内置6款中英双语包（No Thanks!、UNO、三国杀、鹅鸭杀、永世侵入：奥德赛、第七号嫌疑人零剧透DM导引），按人数动态生成桌面配置 |
 | 中英切换 | 顶部选择中文或English，教学进度与已展开例子保留；记住本机语言偏好 |
-| 分步教学 | 依次介绍目标、准备、行动、回合交接、计分和首轮练习 |
+| 分步教学 | 依次介绍目标、准备、行动、回合交接、计分/推理和首轮练习 |
 | 按经验调整说明 | 新手使用完整解释，熟手使用简版说明 |
-| 教学反馈 | 支持举例、回看、暂停，组局者确认后继续 |
-| 规则检索 | 根据问题检索当前版本的规则条目，并显示出处及PDF页码 |
+| 教学反馈与点击动效 | 支持举例、回看、暂停与人工确认；顶层穿透式Canvas提供CSP合规的水波点击涟漪 |
+| 规则检索 | 根据所选游戏检索对应版本的规则条目并显示出处链接 |
 | 可选模型解释 | 配置服务端模型后请求解释；异常时回退到规则原文 |
-| 本机进度 | 保存未结束的教学进度，刷新后可恢复 |
+| 本机进度 | 保存未结束的跨游戏教学进度，刷新后可从大厅横幅一键恢复 |
 | 记录导出 | 导出本机教学事件，便于复查操作过程 |
 | 启动处理 | 同项目服务复用，端口冲突时自动尝试后续端口 |
 
@@ -152,14 +155,16 @@ flowchart TD
 │  ├─ vite.config.mjs         Vue编译配置
 │  ├─ scripts/                 编译启动与开发服务器
 │  ├─ src/
-│  │  ├─ App.vue              页面总装
-│  │  ├─ components/          6个Vue单文件组件
-│  │  ├─ composables/         语言、教学和问答状态
+│  │  ├─ App.vue              三级页面总装与点击水波画布
+│  │  ├─ components/          9个Vue单文件组件（引入门户、背景、大厅与教学问答）
+│  │  ├─ composables/         语言、门户层级与通行证、教学和问答状态
 │  │  ├─ i18n.mjs             中英文案
 │  │  ├─ main.mjs             Vue初始化
-│  │  ├─ styles.css           手机与桌面样式
-│  │  ├─ game.mjs             游戏规则、教学步骤与出处
-│  │  ├─ core.mjs             教学状态与计分逻辑
+│  │  ├─ styles.css           天蓝/水蓝立体毛玻璃手机与桌面样式
+│  │  ├─ game.mjs             默认游戏与多游戏统一导出
+│  │  ├─ games-catalog.mjs    新增5款桌游与剧本杀双语规则包
+│  │  ├─ portal-store.mjs     有界低内存访客IP摘要与轻量桌长通行证
+│  │  ├─ core.mjs             跨游戏教学状态与计分逻辑
 │  │  └─ assistant.mjs        规则检索、模型适配与回退
 │  ├─ tests/                  自动化测试和浏览器检查脚本
 │  ├─ server.mjs              网页与API服务
@@ -172,7 +177,7 @@ flowchart TD
 
 ### 规则与内容范围
 
-首个候选规则包为 **No Thanks! 基础玩法**，依据[AMIGO 2024英文规则](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)整理，不包含特效卡。页面中英文说明均为本项目的简要教学整理，不代替官方规则。线下使用前，应与实际持有的游戏及规则版本核对。
+当前Vue版内置6款中英双语规则与带新包：**No Thanks! 基础玩法**（[AMIGO 2024英文规则](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)）、**UNO 经典版**（Mattel 108张标准规则）、**三国杀·标准身份局**、**鹅鸭杀**、**《永世侵入：奥德赛》序章导引**以及剧本杀**《第七号嫌疑人》零剧透DM开本导引**。页面中英文说明均为本项目的简要教学整理，不代替官方规则。线下使用前，应与实际持有的游戏及规则版本核对。
 
 项目提供教学和规则查询，不模拟完整棋盘、不记录全部玩家行动，也不替玩家作策略决定。
 
@@ -205,7 +210,7 @@ Vue版另提供 `npm run test:startup`，覆盖生产启动、重复启动、端
 3. 组织真实新手局，记录教学耗时、重复解释、规则错误和操作负担。
 4. 根据反馈修订流程，再验证组局者的再次使用与按场付费意愿。
 
-目前没有账号系统、多人同步、在线支付或公开部署功能。GitHub用于管理和展示源码；上传仓库不会自动启动本项目的Node后端。
+目前已提供面向本机演示的低内存可选“轻量桌长通行证”（无外部数据库，服务重启后内存状态清空，浏览器本地保留冠名偏好），暂未接入跨设备多人同步、在线支付或公网持久化账号体系。GitHub用于管理和展示源码；上传仓库不会自动启动本项目的Node后端。
 
 ### 实践与协作
 
@@ -241,13 +246,16 @@ Following the project initiator’s research, the implementation shifted from a 
 
 | Feature | Current implementation |
 |---|---|
+| Three-stage Sky-Aqua UI | New-visitor starlight intro portal → Tier 1 dual-layer floral/blue-calligraphy spotlight lobby (mouse & touch-slide reveal) → Tier 2 static focus workspace |
+| Lightweight Host Pass | Optional zero-DB, low-memory (`<64KB`) signed nickname pass with custom venue/club header badge, instant guest mode and local fallback |
+| 6-game bilingual catalog | No Thanks!, UNO Classic, SanGuoSha, Goose Goose Duck, Aeon Trespass: Odyssey and spoiler-free Suspect No. 7 DM briefing |
 | Chinese and English | Switch languages in the header without losing the teaching step or expanded example; remember the preference in this browser |
-| Guided teaching | Objective, setup, actions, turn handover, scoring and a practice round |
-| Experience-aware text | Full explanations for new players and shorter text for experienced players |
-| Teaching feedback | Examples, previous-step review, pause and host-confirmed resume |
-| Rule lookup | Retrieve rule excerpts for the selected edition, with source IDs and PDF page links |
+| Guided teaching | Objective, setup, actions, turn handover, scoring/deduction and a practice round |
+| Experience-aware text | Full explanations for new players and shorter text for experienced players, plus dynamic player-count setup notes |
+| Teaching feedback & click FX | Examples, previous-step review, pause/resume and CSP-safe Canvas water-ripple click feedback |
+| Rule lookup | Retrieve rule excerpts for the selected game and edition with source links |
 | Optional model explanations | Call a server-configured model; fall back to rule excerpts when unavailable |
-| Local progress | Save an unfinished guide and restore it after reloading |
+| Local progress | Save an unfinished guide across games and restore it after reloading |
 | Event export | Export local teaching events for review |
 | Startup handling | Reuse a matching running service, or try another port when necessary |
 
@@ -333,12 +341,13 @@ The frontend uses Vue 3 Single-File Components (`.vue`), the Composition API and
 |---|---|
 | `README.md` | Bilingual project overview and quick start |
 | `docs/images/` | Screenshots displayed on the repository homepage |
-| `web/src/App.vue` | Application shell and component composition |
-| `web/src/components/` | Header, setup, lesson, completion, sources and rule lookup |
-| `web/src/composables/` | Reactive language, teaching and request state |
+| `web/src/App.vue` | Three-stage application shell, click-ripple canvas and component composition |
+| `web/src/components/` | Intro portal, dynamic/static backdrop, Tier 1 lobby, header, setup, lesson, completion, sources and rule lookup |
+| `web/src/composables/` | Reactive language, portal/Host Pass, teaching and request state |
 | `web/vite.config.mjs` | Vue build configuration |
 | `web/scripts/` | Build-and-start launcher and development server |
-| `web/src/game.mjs` | Versioned rules, teaching steps and their Chinese/English descriptions |
+| `web/src/game.mjs` & `games-catalog.mjs` | Six versioned bilingual game packages, summaries, teaching steps and sources |
+| `web/src/portal-store.mjs` | Bounded `<64KB` visitor IP hash tracker and signed Host Pass store |
 | `web/src/core.mjs` | Teaching state and scoring logic |
 | `web/src/assistant.mjs` | Rule retrieval, model adapter and fallbacks |
 | `web/server.mjs` | Web assets and API service |
@@ -349,7 +358,7 @@ See the [web implementation guide](web/README.md) for implementation details. Co
 
 ### Game and content scope
 
-The first candidate rules package is **No Thanks!, base game**, based on [AMIGO’s 2024 English rules](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf). Special cards are excluded. Both language versions are concise teaching summaries prepared for this project, not replacements for the official rulebook. Check the edition of the physical game before using the guide.
+The Vue edition includes a 6-game bilingual onboarding catalog: **No Thanks!, base game** ([AMIGO’s 2024 English rules](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)), **UNO Classic** (Mattel 108-card rules), **SanGuoSha: Role Mode**, **Goose Goose Duck**, **Aeon Trespass: Odyssey (Prelude)** and a spoiler-free **Suspect No. 7** murder-mystery briefing. Both language versions are concise teaching summaries prepared for this project, not replacements for the official rulebooks. Check the edition of the physical game before using the guide.
 
 The project teaches and looks up rules. It does not simulate the whole game, record every player’s move or choose strategies for players.
 
@@ -382,7 +391,7 @@ Local command-line clients may omit Origin. Browser cross-site requests are reje
 3. Run real newcomer sessions and record teaching time, repeated explanations, rule mistakes and interaction burden.
 4. Refine the guide and test hosts’ willingness to reuse or pay per session.
 
-Accounts, cross-device synchronization, online payments and public deployment are not implemented. GitHub hosts the repository; pushing this code does not automatically run its Node backend.
+An optional in-memory Lightweight Host Pass (`<64KB`, zero database) is included for local demos and venue/club title badges; cross-device synchronization, online payments, persistent cloud accounts and public deployment are not implemented. GitHub hosts the repository; pushing this code does not automatically run its Node backend.
 
 ### Practice and collaboration
 

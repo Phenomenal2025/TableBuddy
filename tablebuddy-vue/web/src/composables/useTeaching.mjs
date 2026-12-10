@@ -1,4 +1,5 @@
 import {computed, ref, shallowRef} from 'vue';
+import {game, findGame} from '../game.mjs';
 import {createSession, validSession, transition, viewOf} from '../core.mjs';
 import {persistentMessages, stateErrorKey} from '../session-messages.mjs';
 
@@ -11,6 +12,7 @@ export function useTeaching(language, storage) {
   // in the framework-independent state machine from receiving a Vue Proxy.
   const session = shallowRef(null);
   const saved = shallowRef(null);
+  const selectedGameId = ref(game.id);
   const messageKey = ref('');
   const resetToken = ref(0);
   const setupEvents = shallowRef([]);
@@ -27,9 +29,19 @@ export function useTeaching(language, storage) {
     try { storage.setItem(SESSION_KEY, JSON.stringify(session.value)); }
     catch { messageKey.value = 'saveFailed'; }
   }
-  function start(players, experience) {
+  function selectGame(gameId) {
+    if (!findGame(gameId)) {
+      messageKey.value = 'invalidGame';
+      return false;
+    }
+    selectedGameId.value = gameId;
+    if (!persistentMessages.has(messageKey.value)) messageKey.value = '';
+    return true;
+  }
+  function start(players, experience, gameId = selectedGameId.value) {
     try {
-      session.value = createSession(players, experience);
+      session.value = createSession(players, experience, Date.now(), gameId);
+      selectedGameId.value = session.value.gameId;
       messageKey.value = 'started';
       save();
       return true;
@@ -39,12 +51,13 @@ export function useTeaching(language, storage) {
     if (!saved.value) return;
     if (!validSession(saved.value)) { messageKey.value = 'sessionInvalid'; return; }
     session.value = saved.value;
+    selectedGameId.value = saved.value.gameId;
     messageKey.value = 'restored';
   }
   function act(name) {
     if (!session.value) {
       if (name === 'question') {
-        setupEvents.value = [...setupEvents.value, {event: 'question', phase: 'setup', at: Date.now()}].slice(-300);
+        setupEvents.value = [...setupEvents.value, {event: 'question', phase: 'setup', gameId: selectedGameId.value, at: Date.now()}].slice(-300);
         try { storage.setItem(SETUP_LOG_KEY, JSON.stringify(setupEvents.value)); }
         catch { messageKey.value = 'saveFailed'; }
       }
@@ -72,5 +85,5 @@ export function useTeaching(language, storage) {
     return {exportedAt: new Date().toISOString(), language: language.value,
       type: 'teaching-events-not-user-research', setupEvents: setupEvents.value, session: session.value};
   }
-  return {session, saved, view, messageKey, resetToken, start, restore, act, reset, exportLog, languageChanged};
+  return {session, saved, selectedGameId, view, messageKey, resetToken, selectGame, start, restore, act, reset, exportLog, languageChanged};
 }

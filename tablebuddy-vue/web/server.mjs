@@ -6,8 +6,9 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {openBrowser} from './src/open-browser.mjs';
 import {createRateLimiter} from './src/rate-limit.mjs';
+import {createPortalStore} from './src/portal-store.mjs';
 import {answerQuestion} from './src/assistant.mjs';
-import {game} from './src/game.mjs';
+import {game, games} from './src/game.mjs';
 const ROOT=dirname(fileURLToPath(import.meta.url));
 export const APP_VERSION=createRequire(import.meta.url)('./package.json').version+'-vue';
 const INSTANCE=createHash('sha256').update(ROOT).digest('hex').slice(0,12);
@@ -22,25 +23,53 @@ function browserAsset(path) {
 }
 function headers(res){res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");}
 function json(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value));}
+function sameOrigin(req) {
+  if(req.headers['sec-fetch-site']==='cross-site')return false;
+  if(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host&&req.headers.origin!=='https://'+req.headers.host)return false;
+  return true;
+}
+async function readJsonBody(req, fail) {
+  if(!String(req.headers['content-type']||'').startsWith('application/json')){fail(415,'请发送JSON','Send JSON content');return undefined;}
+  if(Number(req.headers['content-length'])>8192){req.resume();fail(413,'请求过长','Request body is too large');return undefined;}
+  const chunks=[];let size=0;
+  for await(const chunk of req){size+=chunk.length;if(size>8192){fail(413,'请求过长','Request body is too large');req.resume();return undefined;}chunks.push(chunk);}
+  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch(_){fail(400,'JSON格式错误','Invalid JSON');return undefined;}
+}
 export function createApp({config={},fetchImpl=fetch,now=Date.now}={}) {
   const limiter=createRateLimiter({now});
+  const authLimiter=createRateLimiter({limit:20,now});
+  const portal=createPortalStore();
   const server=http.createServer(async(req,res)=>{
     headers(res);
     const en=String(req.headers['accept-language']||'').toLowerCase().startsWith('en');
     const fail=(status,zh,english)=>json(res,status,{error:en?english:zh});
+    const clientIp=req.socket.remoteAddress||'local';
     try {
       const path=new URL(req.url,'http://localhost').pathname;
-      if(req.method==='GET'&&path==='/api/status')return json(res,200,{app:'peiju-onboarding',instance:INSTANCE,version:APP_VERSION,gameId:game.id,modelConfigured:!!(config.apiKey&&config.model),mode:config.apiKey&&config.model?'model-ready':'evidence'});
-      if(req.method==='POST'&&path==='/api/assistant') {
-        if(req.headers['sec-fetch-site']==='cross-site')return fail(403,'请求来源不匹配','Request origin does not match');
-        if(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host&&req.headers.origin!=='https://'+req.headers.host)return fail(403,'请求来源不匹配','Request origin does not match');
-        if(!String(req.headers['content-type']||'').startsWith('application/json'))return fail(415,'请发送JSON','Send JSON content');
-        const rate=limiter.take(req.socket.remoteAddress);
+      if(req.method==='GET'&&path==='/api/status'){
+        const authHeader=String(req.headers.authorization||'');
+        const user=authHeader.startsWith('Bearer ')?portal.verifyToken(authHeader.slice(7)):null;
+        return json(res,200,{app:'peiju-onboarding',instance:INSTANCE,version:APP_VERSION,gameId:game.id,games:games.map(g=>({id:g.id,version:g.version})),isNewVisitor:portal.isNewVisitor(clientIp),authSupported:true,user,modelConfigured:!!(config.apiKey&&config.model),mode:config.apiKey&&config.model?'model-ready':'evidence'});
+      }
+      if(req.method==='POST'&&path==='/api/visitor/seen'){
+        if(!sameOrigin(req))return fail(403,'请求来源不匹配','Request origin does not match');
+        return json(res,200,portal.markVisitorSeen(clientIp,now()));
+      }
+      if(req.method==='POST'&&path==='/api/auth/login'){
+        if(!sameOrigin(req))return fail(403,'请求来源不匹配','Request origin does not match');
+        const rate=authLimiter.take(clientIp);
         if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfter));return fail(429,'请求过于频繁，请稍后再试','Too many requests. Please try again shortly.');}
-        if(Number(req.headers['content-length'])>8192){req.resume();return fail(413,'请求过长','Request body is too large');}
-        const chunks=[];let size=0;
-        for await(const chunk of req){size+=chunk.length;if(size>8192){fail(413,'请求过长','Request body is too large');req.resume();return;}chunks.push(chunk);}
-        let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch(_){return fail(400,'JSON格式错误','Invalid JSON');}
+        const body=await readJsonBody(req,fail);
+        if(body===undefined)return;
+        return json(res,200,{ok:true,...portal.authenticate(body,en)});
+      }
+      if(req.method==='POST'&&path==='/api/assistant') {
+        if(!sameOrigin(req))return fail(403,'请求来源不匹配','Request origin does not match');
+        if(!String(req.headers['content-type']||'').startsWith('application/json'))return fail(415,'请发送JSON','Send JSON content');
+        const rate=limiter.take(clientIp);
+        if(!rate.allowed){res.setHeader('Retry-After',String(rate.retryAfter));return fail(429,'请求过于频繁，请稍后再试','Too many requests. Please try again shortly.');}
+        const body=await readJsonBody(req,fail);
+        if(body===undefined)return;
         return json(res,200,await answerQuestion(body,config,fetchImpl));
       }
       const asset=browserAsset(path);
@@ -54,8 +83,9 @@ export function createApp({config={},fetchImpl=fetch,now=Date.now}={}) {
       fail(404,'资源不存在','Resource not found');
     }catch(error){if(!res.headersSent)json(res,error.status||500,{error:error.status?error.message:(en?'Service temporarily unavailable':'服务暂时不可用')});else res.end();}
   });
-  server.once('close',()=>limiter.dispose());
-  server.once('error',()=>limiter.dispose());
+  const disposeAll=()=>{limiter.dispose();authLimiter.dispose();};
+  server.once('close',disposeAll);
+  server.once('error',disposeAll);
   server.requestTimeout=20000;server.headersTimeout=10000;
   return server;
 }

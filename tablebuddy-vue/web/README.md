@@ -39,21 +39,27 @@ npm run dev
 
 | 文件 | 作用 |
 |---|---|
-| `src/App.vue` | 页面总装、教学与问答区域组合 |
-| `src/components/HeaderBar.vue` | 品牌、服务状态、语言选择 |
-| `src/components/SetupPanel.vue` | 人数、经验、开始与恢复 |
-| `src/components/LessonPanel.vue` | 教学步骤、举例、暂停和出处 |
+| `src/App.vue` | 三级页面总装（引入门户 → 第一级大厅 → 第二级教学台）与水波点击Canvas |
+| `src/components/IntroPortal.vue` | 新访客深海星芒交互门户、破冰翻转卡、轻量桌长登录与GitHub跳转 |
+| `src/components/HeroBackdrop.vue` | 第一级白底蓝碎花/蓝底白色花体字圆形遮罩背景（鼠标与手指滑动跟随）及第二级静态背景切换 |
+| `src/components/GameLobby.vue` | 第一级Slogan展示与6款游戏简介卡片画廊 |
+| `src/components/HeaderBar.vue` | 品牌、桌长冠名徽章、欢迎动画重播、服务状态、语言选择 |
+| `src/components/SetupPanel.vue` | 第二级快速切换游戏、人数、经验、开始与恢复 |
+| `src/components/LessonPanel.vue` | 教学步骤、按人数动态配置提示、举例、暂停和出处 |
 | `src/components/CompletePanel.vue` | 教学结束与重新开始 |
-| `src/components/RuleAssistant.vue` | 规则查询、回复及错误提示 |
+| `src/components/RuleAssistant.vue` | 按当前游戏检索规则、回复及错误提示 |
 | `src/components/RuleSources.vue` | 可复用的出处列表 |
 | `src/composables/useLocale.mjs` | 中英语言和本机偏好 |
-| `src/composables/useTeaching.mjs` | 响应式教学状态、保存、恢复、导出 |
-| `src/composables/useAssistant.mjs` | 查询请求、超时及取消旧回复 |
-| `src/i18n.mjs`、`src/styles.css` | 中英界面文案和全局样式 |
-| `src/game.mjs`、`src/core.mjs` | 游戏规则与不依赖Vue的教学逻辑 |
+| `src/composables/usePortal.mjs` | 三级页面阶段控制、新访客同步与轻量桌长通行证 |
+| `src/composables/useTeaching.mjs` | 跨游戏响应式教学状态、保存、恢复、导出 |
+| `src/composables/useAssistant.mjs` | 查询请求、超时及语言/游戏切换时取消旧回复 |
+| `src/i18n.mjs`、`src/styles.css` | 中英界面文案、中英近花体字栈与天蓝/水蓝立体悬浮阴影全局样式 |
+| `src/game.mjs`、`src/games-catalog.mjs` | 6款桌游与剧本杀双语规则包、简介与统一检索接口 |
+| `src/portal-store.mjs` | 服务端有界低内存（`<64KB`）访客IP摘要与HMAC签名通行证 |
+| `src/core.mjs` | 跨游戏教学状态切换与计分逻辑 |
 | `src/assistant.mjs` | 服务端检索、模型适配及回退 |
 | `scripts/start.mjs`、`scripts/dev.mjs` | 自动编译启动与开发服务 |
-| `server.mjs` | 编译资源和HTTP接口；不公开源码与配置 |
+| `server.mjs` | 编译资源、状态、访客识别、轻量通行证和问答HTTP接口 |
 
 ### 手机与模型配置
 
@@ -91,9 +97,9 @@ Vue版另提供 `npm run test:startup`，覆盖生产启动、重复启动、端
 
 本地API支持curl等命令行工具省略Origin头。浏览器跨站来源会被拒绝；Origin校验用于浏览器来源限制。公网部署时应在网关配置身份认证和访问配额。
 
-规则包为No Thanks!基础玩法，依据[AMIGO 2024英文规则](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)整理，不含特效卡。中英说明是项目教学摘要，使用前应核对实体游戏版本。
+内置6款中英双语规则包：No Thanks!基础玩法（依据[AMIGO 2024英文规则](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)）、UNO经典版、三国杀·标准身份局、鹅鸭杀、《永世侵入：奥德赛》序章导引及《第七号嫌疑人》零剧透开本导引。中英说明是项目教学摘要，使用前应核对实体游戏版本。
 
-更多解释见[Vue重构说明](../vue-migration.md)。本项目尚无账号、多人同步、支付或公开部署功能。
+更多解释见[Vue重构说明](../vue-migration.md)。本项目提供低内存本机演示通行证，暂未接入跨设备多人同步、支付或公开云端部署功能。
 
 ## English
 
@@ -122,9 +128,9 @@ Open the printed Vite URL, usually `http://127.0.0.1:5173`. API requests are pro
 
 ### Structure
 
-`src/App.vue` composes six components in `src/components/`: header, setup, lesson, completion, rule lookup and reusable source lists. `src/composables/` manages locale, teaching state/storage and cancellable requests. `src/i18n.mjs` contains UI translations and `src/styles.css` contains responsive styling.
+`src/App.vue` composes nine components in `src/components/` across a three-stage Sky-Aqua interface: new-visitor starlight intro portal (`IntroPortal.vue`), dual-layer ditsy-floral / blue-calligraphy spotlight hero backdrop with mouse and mobile touch-slide tracking (`HeroBackdrop.vue`), Tier 1 game showcase lobby (`GameLobby.vue`), header, setup, lesson, completion, rule lookup and reusable source lists. `src/composables/` manages locale, portal stage & Host Pass, teaching state/storage and cancellable requests. `src/i18n.mjs` contains UI translations and `src/styles.css` provides Sky-Aqua glassmorphism, floating elevation shadows and bilingual calligraphic accent font stacks.
 
-`src/game.mjs` and `src/core.mjs` remain framework-independent. `src/assistant.mjs` is server-only. `server.mjs` serves compiled browser assets and API routes; source files, credentials and dependencies are not exposed by its static routes. `scripts/` provides build-and-start and development modes.
+`src/game.mjs`, `src/games-catalog.mjs` and `src/core.mjs` remain framework-independent across all six games. `src/assistant.mjs` and `src/portal-store.mjs` (`<64KB` bounded visitor IP hash & signed Host Pass) run server-side. `server.mjs` serves compiled browser assets and API routes; source files, credentials and dependencies are not exposed by its static routes. `scripts/` provides build-and-start and development modes.
 
 ### Configuration
 
@@ -162,6 +168,6 @@ Exports include setup queries in `setupEvents` and teaching-session events in `s
 
 Local command-line clients may omit Origin. Browser cross-site requests are rejected; Origin checks restrict browser sources. Public deployments should configure authentication and access quotas at the gateway.
 
-The candidate game is the base version of No Thanks!, summarized from [AMIGO’s 2024 English rules](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf). Verify the physical edition before use. Neither language is an official translation.
+The catalog includes six bilingual packages: No Thanks! base game ([AMIGO’s 2024 English rules](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)), UNO Classic, SanGuoSha: Role Mode, Goose Goose Duck, Aeon Trespass: Odyssey (Prelude) and a spoiler-free Suspect No. 7 DM briefing. Verify the physical edition before use. Neither language is an official translation.
 
-See the [migration guide](../vue-migration.md#english) and [root README](../README.md#english). Accounts, shared multiplayer state, payments and public hosting remain unimplemented.
+See the [migration guide](../vue-migration.md#english) and [root README](../README.md#english). An optional in-memory Host Pass is included for local demos; shared multiplayer state, payments and public cloud hosting remain unimplemented.

@@ -11,12 +11,13 @@ const {t} = useLocale();
     <div class="section-top">
       <span id="step-number" class="number">{{ String(view.index).padStart(2, '0') }}</span>
       <span>{{ t('lessonLabel') }}</span>
+      <span class="game-tag">{{ view.gameTitle }}</span>
       <span id="progress-text" class="right">{{ view.index }} / {{ view.total }}</span>
     </div>
     <progress id="progress" :value="view.index" :max="view.total" :aria-label="t('lessonLabel')"></progress>
     <h2 id="step-title">{{ view.title }}</h2>
     <p id="explanation" class="lesson-text">{{ view.explanation }}</p>
-    <p id="setup-chips" class="muted">{{ view.showSetupChips ? t('chips', {players: session.playerCount, chips: view.chips}) : '' }}</p>
+    <p id="setup-chips" class="muted">{{ view.showSetupChips ? t('chips', {players: session.playerCount, chips: view.chips}) : view.setupDetail }}</p>
     <div v-show="view.showExample" id="example" class="example">
       <span>{{ t('example') }}</span><p id="example-text">{{ view.example }}</p>
     </div>

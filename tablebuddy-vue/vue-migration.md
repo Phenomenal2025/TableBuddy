@@ -43,13 +43,15 @@ web/
 │  └─ dev.mjs                 Vue开发服务及API代理
 ├─ src/
 │  ├─ main.mjs                把App.vue挂到页面上
-│  ├─ App.vue                 组合整个页面
-│  ├─ components/             6个界面组件
-│  ├─ composables/            语言、教学和问答状态
+│  ├─ App.vue                 组合三级页面与点击水波画布
+│  ├─ components/             9个界面组件（引入门户、背景、大厅与教学问答）
+│  ├─ composables/            语言、门户登录、教学和问答状态
 │  ├─ i18n.mjs                中英界面文案
-│  ├─ styles.css              保留原有配色与手机适配
-│  ├─ game.mjs                规则、步骤、出处
-│  ├─ core.mjs                教学状态与计分逻辑
+│  ├─ styles.css              天蓝/水蓝立体毛玻璃配色与手机适配
+│  ├─ game.mjs                默认游戏与多游戏检索导出
+│  ├─ games-catalog.mjs       新增5款桌游与剧本杀双语规则包
+│  ├─ portal-store.mjs        有界低内存访客IP摘要与轻量桌长通行证
+│  ├─ core.mjs                跨游戏教学状态与计分逻辑
 │  └─ assistant.mjs           服务端规则检索及模型适配
 ├─ server.mjs                 编译资源和API服务
 ├─ start-web.cmd              Windows双击入口
@@ -61,12 +63,14 @@ web/
 | 想改什么 | 主要文件 |
 |---|---|
 | 标题、按钮、中英提示 | `src/i18n.mjs` |
-| 开局表单 | `src/components/SetupPanel.vue` |
+| 新访客引入动画与轻量登录面板 | `src/components/IntroPortal.vue`、`src/portal-store.mjs` |
+| 第一级双层蓝白圆形遮罩背景与玩法大厅 | `src/components/HeroBackdrop.vue`、`src/components/GameLobby.vue` |
+| 第二级开局表单 | `src/components/SetupPanel.vue` |
 | 教学区域 | `src/components/LessonPanel.vue` |
 | 查询框和回复 | `src/components/RuleAssistant.vue` |
-| 页面排列 | `src/App.vue` |
-| 颜色、字号、手机布局 | `src/styles.css` |
-| 教学步骤、例子与依据 | `src/game.mjs` |
+| 三级页面切换、触摸跟随与点击涟漪 | `src/App.vue`、`src/composables/usePortal.mjs` |
+| 颜色、中英近花体字、悬浮阴影、手机布局 | `src/styles.css` |
+| 6款游戏的教学步骤、简介与依据 | `src/game.mjs`、`src/games-catalog.mjs` |
 | 下一步、暂停等行为 | `src/core.mjs` |
 | 保存和恢复进度 | `src/composables/useTeaching.mjs` |
 | 请求超时与语言切换取消 | `src/composables/useAssistant.mjs` |
@@ -107,9 +111,9 @@ The current web version is in [package.json](web/package.json). Historical repor
 
 ### What changed
 
-The original HTML plus manual DOM updates were replaced with real Vue 3 Single-File Components. `App.vue` composes six components for the header, setup, lesson, completion, rule lookup and source lists. Templates render reactive state, `v-model` binds form inputs, and component events send actions to the parent.
+The original HTML plus manual DOM updates were replaced with real Vue 3 Single-File Components, and subsequently expanded into a 6-game, three-stage Sky-Aqua interface. `App.vue` composes nine components across the new-visitor starlight intro portal (`IntroPortal.vue`), dual-layer floral/blue-calligraphy spotlight hero backdrop (`HeroBackdrop.vue`, driven by mouse movement on desktop and finger sliding on mobile, switching to static mode in Tier 2), Tier 1 gameplay lobby (`GameLobby.vue`), header, setup, lesson, completion, rule lookup and source lists. Templates render reactive state, `v-model` binds form inputs, and component events send actions to the parent.
 
-Shared styling remains in `src/styles.css`. Language, teaching/storage and cancellable requests are managed in `src/composables/`. The framework-independent game rules, state machine and server-side retrieval adapter are retained. Session data uses `shallowRef` to preserve immutable transitions and avoid passing Vue proxies into `structuredClone`.
+Shared Sky-Aqua glassmorphic styling lives in `src/styles.css`. Language, portal stage & lightweight Host Pass (`<64KB` memory, zero database), teaching/storage and cancellable requests are managed in `src/composables/`. The framework-independent 6-game catalog (`src/game.mjs`, `src/games-catalog.mjs`), state machine and server-side retrieval adapter are retained. Session data uses `shallowRef` to preserve immutable transitions and avoid passing Vue proxies into `structuredClone`.
 
 ### Running and editing
 
