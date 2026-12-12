@@ -13,13 +13,14 @@ const viewW = ref(1440);
 const viewH = ref(540);
 const spotX = ref(900);
 const spotY = ref(215);
-const spotR = ref(186);
+const spotR = ref(122);
 
 let targetX = 900;
 let targetY = 215;
 let rafId = 0;
 let resizeObserver = null;
 let idleAngle = 0;
+let tracking = false;
 
 const calligraphyRows = computed(() => {
   const w = viewW.value;
@@ -50,8 +51,9 @@ function measure() {
   viewW.value = w;
   viewH.value = h;
   const isMobile = w <= 700;
-  spotR.value = isMobile ? 124 : 188;
-  if (!props.pointerActive) {
+  spotR.value = isMobile ? 81 : 122;
+  updatePointer();
+  if (!tracking) {
     targetX = Math.round(w * (isMobile ? 0.64 : 0.62));
     targetY = Math.round(h * (isMobile ? 0.38 : 0.42));
     spotX.value = targetX;
@@ -59,18 +61,20 @@ function measure() {
   }
 }
 
-watch(() => [props.pointerX, props.pointerY, props.pointerActive], ([px, py, active]) => {
-  if (props.mode !== 'dynamic' || !active || px < 0 || py < 0) return;
+function updatePointer() {
+  tracking = false;
   const el = hostRef.value;
-  if (!el) return;
+  if (!el || props.mode !== 'dynamic' || !props.pointerActive) return;
   const rect = el.getBoundingClientRect();
-  const localX = px - rect.left;
-  const localY = py - rect.top;
-  if (localY <= rect.height + 150) {
-    targetX = Math.max(-40, Math.min(viewW.value + 40, localX));
-    targetY = Math.max(-40, Math.min(viewH.value + 60, localY));
-  }
-});
+  const x = props.pointerX - rect.left;
+  const y = props.pointerY - rect.top;
+  if (x < 0 || x >= rect.width || y < 0 || y >= rect.height) return;
+  tracking = true;
+  targetX = x;
+  targetY = y;
+}
+
+watch(() => [props.pointerX, props.pointerY, props.pointerActive], updatePointer);
 
 function animate() {
   if (props.mode !== 'dynamic') {
@@ -78,8 +82,8 @@ function animate() {
     return;
   }
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!props.pointerActive && !reduced) {
-    idleAngle += 0.015;
+  if (!tracking) {
+    if (!reduced) idleAngle += 0.012;
     const baseX = viewW.value * (viewW.value <= 700 ? 0.62 : 0.61);
     const baseY = viewH.value * 0.41;
     targetX = baseX + Math.cos(idleAngle) * (viewW.value <= 700 ? 36 : 72);
@@ -103,6 +107,7 @@ watch(() => props.mode, mode => {
 
 onMounted(() => {
   measure();
+  window.addEventListener('scroll', updatePointer, {passive: true});
   window.addEventListener('resize', measure, {passive: true});
   if (globalThis.ResizeObserver && hostRef.value) {
     resizeObserver = new ResizeObserver(measure);
@@ -115,6 +120,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (rafId) window.cancelAnimationFrame(rafId);
+  window.removeEventListener('scroll', updatePointer);
   window.removeEventListener('resize', measure);
   resizeObserver?.disconnect();
 });

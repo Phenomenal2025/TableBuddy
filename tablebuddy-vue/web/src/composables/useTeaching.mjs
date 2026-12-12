@@ -26,6 +26,7 @@ export function useTeaching(language, storage) {
   } catch { messageKey.value = 'readFailed'; }
 
   function save() {
+    saved.value = session.value.status === 'active' ? session.value : null;
     try { storage.setItem(SESSION_KEY, JSON.stringify(session.value)); }
     catch { messageKey.value = 'saveFailed'; }
   }
@@ -34,6 +35,7 @@ export function useTeaching(language, storage) {
       messageKey.value = 'invalidGame';
       return false;
     }
+    session.value = null;
     selectedGameId.value = gameId;
     if (!persistentMessages.has(messageKey.value)) messageKey.value = '';
     return true;

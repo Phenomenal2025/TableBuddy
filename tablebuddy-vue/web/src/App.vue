@@ -1,5 +1,7 @@
 <script setup>
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
+import {viewOf} from './core.mjs';
+import {dissolveInk} from './ink-transition.mjs';
 import {gameFor} from './game.mjs';
 import {provideLocale} from './composables/useLocale.mjs';
 import {useTeaching} from './composables/useTeaching.mjs';
@@ -19,6 +21,64 @@ const {stage, user, authBusy, authNotice, authError, syncFromStatus, enterLobby,
 
 const activeGameId = computed(() => session.value?.gameId || selectedGameId.value);
 const activeGame = computed(() => gameFor(language.value, activeGameId.value));
+const assistant = ref(null);
+const count = ref(0);
+const resumeTitle = computed(() => {
+  if (!saved.value) return '';
+  const step = viewOf(saved.value, language.value);
+  return [step.gameTitle, step.index + ' / ' + step.total, step.title].join(' · ');
+});
+const shell = ref(null);
+const veil = ref(null);
+let stopInk;
+const stages = ['intro', 'lobby', 'workspace'];
+const stageDuration = 580;
+const inkDuration = 1200;
+let stageAnimations = [];
+watch(stage, (to, from) => {
+  stopInk?.();
+  stopInk = null;
+  window.scrollTo(0, 0);
+  for (const animation of stageAnimations) animation.cancel();
+  stageAnimations = [];
+  if (!shell.value?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const totalDuration = from === 'intro' ? inkDuration : stageDuration;
+  function play(element, frames, delay = 0, easing = 'cubic-bezier(.22,1,.36,1)', dur = totalDuration - delay) {
+    if (!element) return;
+    stageAnimations.push(element.animate(frames, {
+      duration: Math.max(180, dur), delay, easing, fill: 'backwards',
+    }));
+  }
+
+  // Carry the intro's dark gradient over the bright lobby without blocking input.
+  const fade = 'cubic-bezier(.4,0,.2,1)';
+  if (from === 'intro') {
+    stopInk = dissolveInk(veil.value, inkDuration);
+    play(shell.value.querySelector('.top'), [{opacity: 0.2, translate: '0 10px'}, {opacity: 1, translate: '0 0'}], 60, 'cubic-bezier(.22,1,.36,1)', 680);
+  } else if (to === 'intro') {
+    play(shell.value.querySelector('.intro-portal'), [{opacity: 0}, {opacity: 1}], 0, fade);
+  } else {
+    play(shell.value.querySelector('.sky-backdrop'), [{opacity: 0}, {opacity: 1}]);
+    play(shell.value.querySelector('main'), [{opacity: 0}, {opacity: 1}]);
+  }
+
+  const offset = stages.indexOf(to) > stages.indexOf(from) ? 18 : -18;
+  const groups = [
+    '.intro-hero-col, .mimo-hero, .tier2-bar',
+    '.intro-auth-card, .restore-banner, .lobby-section-head, #setup',
+    '.lobby-cards-grid, .workspace > aside',
+  ];
+  for (const [index, selector] of groups.entries()) {
+    const delay = from === 'intro' ? 115 + index * 95 : index * 55;
+    const frames = from === 'intro'
+      ? [{opacity: 0.14, translate: '0 ' + offset + 'px'}, {opacity: 1, translate: '0 0'}]
+      : [{translate: '0 ' + offset + 'px'}, {translate: '0 0'}];
+    for (const element of shell.value.querySelectorAll(selector)) {
+      play(element, frames, delay);
+    }
+  }
+}, {flush: 'post'});
 const backdropMode = computed(() => stage.value === 'lobby' ? 'dynamic' : 'static');
 const modeKey = ref('connecting');
 const fxCanvas = ref(null);
@@ -31,6 +91,7 @@ let fxResize = null;
 const bursts = [];
 
 watch(language, languageChanged);
+watch(stage, onShellPointerLeave);
 
 function onShellPointerMove(event) {
   if (stage.value !== 'lobby') return;
@@ -111,6 +172,8 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  stopInk?.();
+  for (const animation of stageAnimations) animation.cancel();
   statusController.abort();
   if (fxFrame) window.cancelAnimationFrame(fxFrame);
   if (fxResize) window.removeEventListener('resize', fxResize);
@@ -144,6 +207,7 @@ function downloadLog() {
 
 <template>
   <div
+    ref="shell"
     class="app-shell"
     :data-stage="stage"
     @pointermove="onShellPointerMove"
@@ -153,6 +217,7 @@ function downloadLog() {
     @click="triggerClickBurst"
   >
     <canvas ref="fxCanvas" class="click-fx-canvas" aria-hidden="true"></canvas>
+    <canvas ref="veil" class="intro-veil" aria-hidden="true" width="1" height="1"></canvas>
 
     <IntroPortal
       v-if="stage === 'intro'"
@@ -177,7 +242,8 @@ function downloadLog() {
       <main>
         <GameLobby
           v-if="stage === 'lobby'"
-          :can-restore="!!saved"
+          :resume-title="resumeTitle"
+          v-model:count="count"
           :selected-game-id="selectedGameId"
           @choose="chooseFromLobby"
           @restore="restoreIntoWorkspace"
@@ -188,21 +254,18 @@ function downloadLog() {
             <button id="back-to-lobby" type="button" class="back-pill" @click="backToLobby">
               {{ t('backToLobby') }}
             </button>
-            <div class="tier2-meta">
-              <strong class="tier2-game-name">{{ activeGame.title }}</strong>
-              <span class="static-mode-pill">{{ t('tier2StaticTag') }}</span>
-            </div>
+
           </section>
 
           <div class="workspace">
-            <SetupPanel v-if="!session" :can-restore="!!saved" :game-id="selectedGameId" @select-game="selectGame" @start="start" @restore="restore" />
+            <SetupPanel v-if="!session" :resume-title="resumeTitle" :count="count" :game-id="selectedGameId" @select-game="selectGame" @start="start" @restore="restore" />
             <section v-else-if="!view" class="panel" role="alert">
               <p>{{ t('sessionInvalid') }}</p>
               <button class="primary" @click="restart">{{ t('restart') }}</button>
             </section>
-            <LessonPanel v-else-if="session.status !== 'completed'" :session="session" :view="view" @action="act" />
+            <LessonPanel v-else-if="session.status !== 'completed'" :session="session" :view="view" @action="act" @lookup="assistant.open()" />
             <CompletePanel v-else @restart="restart" />
-            <RuleAssistant :game-id="activeGameId" :step-index="session?.stepIndex ?? 0" :reset-token="resetToken" @answered="act('question')" />
+            <RuleAssistant ref="assistant" :in-lesson="!!view && session.status !== 'completed'" :game-id="activeGameId" :step-index="session?.stepIndex ?? 0" :reset-token="resetToken" @answered="act('question')" />
           </div>
 
           <section class="bottom-tools">

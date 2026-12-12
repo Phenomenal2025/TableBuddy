@@ -39,6 +39,11 @@ const OUT=path.resolve(process.env.TABLEBUDDY_EVIDENCE_DIR||path.resolve(__dirna
   assert.equal(await page.locator('.sky-backdrop').getAttribute('data-backdrop-mode'),'dynamic');
   assert.equal(await page.locator('.mimo-aurora-layer').count(),1);
   assert.ok(await page.locator('.under-script-word').count()>=5);
+  await page.mouse.move(380,620);
+  await page.waitForTimeout(700);
+  const idleY = Number(await page.locator('#spotlight-reveal-circle').getAttribute('cy'));
+  assert.ok(idleY > 150 && idleY < 300, String(idleY));
+  checks.push('进入大厅时鼠标在背景之外，蓝色圆圈仍位于可见的自动浮动区域');
   await page.mouse.move(430,210);
   await page.waitForTimeout(280);
   const movedCx=Number(await page.locator('#spotlight-reveal-circle').getAttribute('cx'));
@@ -104,10 +109,17 @@ const OUT=path.resolve(process.env.TABLEBUDDY_EVIDENCE_DIR||path.resolve(__dirna
   await mp.locator('#language').selectOption('en');assert.equal(await mp.locator('.brand-name').innerText(),'TableBuddy');assert.equal(await mp.locator('.brand-english').isVisible(),false);assert.ok(!(await mp.locator('.brand').innerText()).includes('开局搭子'));assert.ok(!(await mp.title()).includes('开局搭子'));assert.equal(await mp.locator('html').getAttribute('lang'),'en');assert.equal(await mp.locator('#step-title').innerText(),'Set up your table');assert.equal(await mp.locator('#example').isVisible(),true);assert.equal(await mp.locator('#setup-chips').innerText(),'6 players: 9 counters each.');checks.push('教学中切换英文保留步骤、人数和例子');
   for(const width of [360,390,430]){await mp.setViewportSize({width,height:844});assert.equal(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}checks.push('英文360、390、430像素宽无横向溢出');
   await mp.locator('#lesson-sources').evaluate(el=>{el.open=true;});assert.ok(!/[\u3400-\u9fff]/.test(await mp.locator('#source-list').innerText()));checks.push('教学规则出处完整切换英文');
+  await mp.locator('#large-type').click();
+  assert.equal(await mp.locator('#explanation').evaluate(el=>getComputedStyle(el).fontSize),'23px');
+  await mp.locator('#open-rules').click();
   await mp.locator('#question').fill('Can I refuse with no counters?');await mp.locator('#ask').click();await mp.locator('#answer').waitFor({state:'visible'});assert.match(await mp.locator('#answer-sources').innerText(),/must take/);assert.equal(await mp.locator('#answer-mode').innerText(),'Rule lookup · No model response');assert.ok(!/[\u3400-\u9fff]/.test(await mp.locator('#answer').innerText()));checks.push('英文问题返回英文提示与规则');
+  await mp.locator('#close-rules').click();
+  assert.equal(await mp.locator('#example').isVisible(),true);
+  checks.push('手机大字模式与规则抽屉保留当前举例');
   await mp.reload();assert.equal(await mp.locator('#language').inputValue(),'en');await mp.locator('#restore').click();assert.equal(await mp.locator('#step-title').innerText(),'Set up your table');checks.push('刷新保留英文偏好和教学进度');
+  await mp.locator('#open-rules').click();
   await mp.route('**/api/assistant',route=>route.fulfill({status:429,contentType:'application/json',body:JSON.stringify({error:'Too many requests. Please try again shortly.'})}));await mp.locator('#question').fill('Can I refuse?');await mp.locator('#ask').click();await mp.locator('#question-status').filter({hasText:'Too many requests'}).waitFor();checks.push('英文错误提示正确显示');await mp.unroute('**/api/assistant');
-  await mp.route('**/api/assistant',async route=>{await new Promise(r=>setTimeout(r,200));try{await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({text:'STALE RESPONSE',mode:'evidence',sources:[],needsHuman:true})});}catch(_) {}});await mp.locator('#ask').click();await mp.locator('#language').selectOption('zh');await mp.waitForTimeout(350);assert.equal(await mp.locator('#answer').isVisible(),false);assert.equal(await mp.locator('#ask').isDisabled(),false);assert.equal(await mp.locator('#step-title').innerText(),'准备好这一桌');checks.push('查询途中换语言不显示旧回复且可重新查询');await mp.unroute('**/api/assistant');
+  await mp.route('**/api/assistant',async route=>{await new Promise(r=>setTimeout(r,200));try{await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({text:'STALE RESPONSE',mode:'evidence',sources:[],needsHuman:true})});}catch(_) {}});await mp.locator('#ask').click();await mp.locator('#close-rules').click();await mp.locator('#language').selectOption('zh');await mp.waitForTimeout(350);assert.equal(await mp.locator('#answer').isVisible(),false);assert.equal(await mp.locator('#ask').isDisabled(),false);assert.equal(await mp.locator('#step-title').innerText(),'准备好这一桌');checks.push('查询途中换语言不显示旧回复且可重新查询');await mp.unroute('**/api/assistant');
   await mp.locator('#language').selectOption('en');await mp.locator('#lesson-sources').evaluate(el=>{el.open=false;});await mp.setViewportSize({width:390,height:844});await mp.screenshot({path:path.join(OUT,'mobile-lesson-en.png'),fullPage:true,animations:'disabled'});
 
   const enContext=await browser.newContext({viewport:{width:1440,height:1000}});const ep=await enContext.newPage();ep.on('pageerror',error=>errors.push(error.message));await ep.goto(base);
@@ -120,7 +132,7 @@ const OUT=path.resolve(process.env.TABLEBUDDY_EVIDENCE_DIR||path.resolve(__dirna
 
   assert.equal(await mp.locator('.bottom-tools a').getAttribute('href'),'https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf');checks.push('Vue绑定的出版商原始规则链接正确');
   await mp.route('**/api/assistant',async route=>{await new Promise(r=>setTimeout(r,200));try{await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({text:'STALE AFTER RESET',mode:'evidence',sources:[],needsHuman:true})});}catch(_) {}});
-  await mp.locator('#ask').click();mp.once('dialog',dialog=>dialog.accept());await mp.locator('#restart').click();await mp.locator('#setup').waitFor({state:'visible'});await mp.waitForTimeout(350);assert.equal(await mp.locator('#answer').isVisible(),false);assert.equal(await mp.locator('#ask').isDisabled(),false);assert.equal(await mp.locator('#question').inputValue(),'');assert.equal(await mp.evaluate(()=>localStorage.getItem('peiju-session-v2')),null);checks.push('重置时取消进行中的问答且清除本机进度');await mp.unroute('**/api/assistant');
+  await mp.locator('#open-rules').click();await mp.locator('#ask').click();await mp.locator('#close-rules').click();mp.once('dialog',dialog=>dialog.accept());await mp.locator('#restart').click();await mp.locator('#setup').waitFor({state:'visible'});await mp.waitForTimeout(350);assert.equal(await mp.locator('#answer').isVisible(),false);assert.equal(await mp.locator('#ask').isDisabled(),false);assert.equal(await mp.locator('#question').inputValue(),'');assert.equal(await mp.evaluate(()=>localStorage.getItem('peiju-session-v2')),null);checks.push('重置时取消进行中的问答且清除本机进度');await mp.unroute('**/api/assistant');
 
   const blocked=await browser.newContext({viewport:{width:390,height:844}});await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Blocked','SecurityError');}}));const bp=await blocked.newPage();bp.on('pageerror',error=>errors.push(error.message));await bp.goto(base,{waitUntil:'networkidle'});
   if(await bp.locator('#intro-start').isVisible())await bp.locator('#intro-start').click();
@@ -137,24 +149,37 @@ const OUT=path.resolve(process.env.TABLEBUDDY_EVIDENCE_DIR||path.resolve(__dirna
   await cp.locator('[data-lobby-game="suspect-no-7"]').click();
   assert.equal(await cp.locator('.game-card').count(),6);
   for(const gid of ['uno-classic','sanguosha-standard','goose-goose-duck','aeon-trespass-odyssey','suspect-no-7']){
+    await cp.locator('#switch-game').click();
     await cp.locator(`.game-card[data-game-id="${gid}"]`).click();
     await cp.locator('#language').selectOption('en');
     assert.ok(!/[\u3400-\u9fff]/.test((await cp.locator('body').innerText()).replace('中文','')),gid);
     await cp.locator('#language').selectOption('zh');
   }
   checks.push('六款游戏卡片切换及英文模式零中文残留');
+  await cp.locator('#switch-game').click();
   await cp.locator('.game-card[data-game-id="suspect-no-7"]').click();
   assert.deepEqual(await cp.locator('#players option').allInnerTexts(),['6人']);
   await cp.locator('#question').fill('这部剧本有灵异设定吗');await cp.locator('#ask').click();await cp.locator('#answer').waitFor({state:'visible'});
   assert.match(await cp.locator('#answer-sources').innerText(),/纯本格/);
   await cp.screenshot({path:path.join(OUT,'desktop-suspect7.png'),fullPage:true,animations:'disabled'});
   checks.push('剧本杀《第七号嫌疑人》锁定6人局且零剧透规则检索正常');
+  await cp.locator('#switch-game').click();
   await cp.locator('.game-card[data-game-id="sanguosha-standard"]').click();
   await cp.locator('#players').selectOption('5');await cp.locator('#start-form button').click();await cp.locator('#next').click();
   assert.match(await cp.locator('#setup-chips').innerText(),/1主公（体力上限\+1）、1忠臣、2反贼、1内奸/);
   await cp.reload();await cp.locator('#restore').click();
   assert.match(await cp.locator('.game-tag').first().innerText(),/三国杀/);
   checks.push('非默认游戏（三国杀）动态人数提示与刷新恢复正常');
+  await cp.locator('#back-to-lobby').click();
+  assert.match(await cp.locator('#lobby-restore-banner').innerText(),/三国杀.*2 \/ 6/);
+  await cp.locator('#group-size').selectOption('7');
+  assert.equal(await cp.locator('.lobby-game-card').count(),4);
+  await cp.locator('[data-lobby-game="uno-classic"]').click();
+  assert.equal(await cp.locator('#players').inputValue(),'7');
+  assert.equal(await cp.locator('#game-grid').isVisible(),false);
+  await cp.locator('#restore').click();
+  assert.match(await cp.locator('.game-tag').first().innerText(),/三国杀/);
+  checks.push('按人数筛选、换桌预填与恢复原教学');
   await catalogContext.close();
 
   assert.deepEqual(errors,[]);checks.push('浏览器未捕获JavaScript或CSP运行错误');await mobile.close();

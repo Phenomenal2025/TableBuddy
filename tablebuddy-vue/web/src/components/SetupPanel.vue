@@ -4,7 +4,8 @@ import {findGame, gameFor, listGames} from '../game.mjs';
 import {useLocale} from '../composables/useLocale.mjs';
 
 const props = defineProps({
-  canRestore: Boolean,
+  resumeTitle: String,
+  count: Number,
   gameId: {type: String, default: 'no-thanks-base'},
 });
 const emit = defineEmits(['start', 'restore', 'select-game']);
@@ -16,11 +17,16 @@ const playerOptions = computed(() => {
   for (let n = currentGame.value.minPlayers; n <= currentGame.value.maxPlayers; n++) list.push(n);
   return list;
 });
-const players = ref(findGame(props.gameId)?.defaultPlayers ?? 4);
+function initialPlayers(id) {
+  const game = findGame(id);
+  return playerOptions.value.includes(props.count) ? props.count : game?.defaultPlayers ?? 4;
+}
+const players = ref(initialPlayers(props.gameId));
+const changing = ref(false);
 const experience = ref('mixed');
 
 watch(() => props.gameId, id => {
-  players.value = findGame(id)?.defaultPlayers ?? 4;
+  players.value = initialPlayers(id);
 });
 </script>
 
@@ -29,9 +35,9 @@ watch(() => props.gameId, id => {
     <div class="section-top">
       <span class="number">01</span>
       <span>{{ t('setupLabel') }}</span>
-      <span class="right catalog-note">{{ t('gameShelfLabel') }}</span>
+      <button id="switch-game" type="button" class="right back-pill" :aria-expanded="changing" aria-controls="game-grid" @click="changing = !changing">{{ t('changeGame') }} {{ changing ? '−' : '+' }}</button>
     </div>
-    <div id="game-grid" class="game-grid" role="group" :aria-label="t('gameShelfLabel')">
+    <div v-show="changing" id="game-grid" class="game-grid" role="group" :aria-label="t('gameShelfLabel')">
       <button
         v-for="item in catalog"
         :key="item.id"
@@ -40,7 +46,7 @@ watch(() => props.gameId, id => {
         :class="{active: item.id === currentGame.id}"
         :data-game-id="item.id"
         :aria-pressed="item.id === currentGame.id"
-        @click="emit('select-game', item.id)"
+        @click="emit('select-game', item.id); changing = false"
       >
         <strong>{{ item.title }}</strong>
         <span>{{ item.category }}</span>
@@ -66,7 +72,7 @@ watch(() => props.gameId, id => {
       </div>
       <button class="primary full" type="submit">{{ t('start') }}</button>
     </form>
-    <button v-if="canRestore" id="restore" class="quiet full" @click="emit('restore')">{{ t('restore') }}</button>
+    <button v-if="resumeTitle" id="restore" class="quiet full" @click="emit('restore')">{{ t('restore') }} · {{ resumeTitle }}</button>
     <p class="small">{{ t('localNote') }}</p>
   </section>
 </template>
