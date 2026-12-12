@@ -14,7 +14,7 @@
 
 当前为课程实践原型，版本号见[package.json](web/package.json)。已完成中英双语手机网页、教学状态管理、规则检索后端和可配置的模型接口；尚未公开部署，真实模型联调及真人使用效果仍待验证。
 
-![开局搭子 TableBuddy 桌面界面](docs/images/desktop.png)
+![开局搭子 Vue 版游戏大厅](docs/images/desktop.png)
 
 ### 项目目标
 
@@ -28,8 +28,10 @@
 
 | 功能 | 当前实现 |
 |---|---|
-| 三级天蓝水蓝架构 | 新访客星芒水波引入门户 → 第一级双层蓝白圆形遮罩大厅（白底蓝碎花＋鼠标/手指滑动显露80%至20%渐变蓝底白色花体字） → 第二级静态护眼教学台 |
-| 轻量桌长通行证 | 可选的零数据库低内存（`<64KB`）昵称口令通行证与门店/社团冠名页头徽章；支持免登录直接体验及离线本机回退 |
+| Vue 版开局流程 | 免登录进入大厅，按人数筛选游戏。设置页自动带入人数，点击“更换游戏”可重新选择 |
+| Vue 版手机教学 | 双列游戏卡片、大字模式和底部固定操作栏。打开“查规则”可查看出处，关闭后保留步骤和例子 |
+| Vue 版转场 | 欢迎页的深蓝墨迹随粒子向下退去。大厅蓝色圆圈在背景内跟随鼠标或手指，移出后恢复浮动。教学台使用静态背景 |
+| 轻量桌长通行证 | 可选的零数据库昵称口令通行证与门店/社团冠名页头徽章；支持免登录直接体验及离线本机回退 |
 | 多游戏与零剧透保护 | 内置6款中英双语包（No Thanks!、UNO、三国杀、鹅鸭杀、永世侵入：奥德赛、第七号嫌疑人零剧透DM导引），按人数动态生成桌面配置 |
 | 中英切换 | 顶部选择中文或English，教学进度与已展开例子保留；记住本机语言偏好 |
 | 分步教学 | 依次介绍目标、准备、行动、回合交接、计分/推理和首轮练习 |
@@ -37,18 +39,15 @@
 | 教学反馈与点击动效 | 支持举例、回看、暂停与人工确认；顶层穿透式Canvas提供CSP合规的水波点击涟漪 |
 | 规则检索 | 根据所选游戏检索对应版本的规则条目并显示出处链接 |
 | 可选模型解释 | 配置服务端模型后请求解释；异常时回退到规则原文 |
-| 本机进度 | 保存未结束的跨游戏教学进度，刷新后可从大厅横幅一键恢复 |
+| 本机进度 | 大厅显示最近一局未完成教学的游戏名和步骤。换游戏后仍可恢复，开始新一局会替换旧进度 |
 | 记录导出 | 导出本机教学事件，便于复查操作过程 |
 | 启动处理 | 同项目服务复用，端口冲突时自动尝试后续端口 |
 
-<details>
-<summary>查看手机尺寸界面</summary>
+Vue 版手机演示（浏览器模拟 390 × 844）。在大厅选择 6 人，进入 No Thanks!，第 2 步会提示每人发 9 枚筹码。查完规则可回到同一步。
 
-<p align="center">
-  <img src="docs/images/mobile.png" alt="开局搭子 TableBuddy 手机尺寸教学界面" width="320">
-</p>
-
-</details>
+| 按人数选游戏 | 大字教学 | 查规则 |
+|:---:|:---:|:---:|
+| <img src="docs/images/mobile-lobby.png" alt="按人数选游戏" width="240"> | <img src="docs/images/mobile.png" alt="大字教学" width="240"> | <img src="docs/images/mobile-rules.png" alt="查规则" width="240"> |
 
 ### 快速开始
 
@@ -197,6 +196,8 @@ Vue版另提供 `npm run test:startup`，覆盖生产启动、重复启动、端
 
 浏览器结果保存在 `web/test-results/browser-check/`，启动结果保存在 `web/test-results/startup-check/`，均由Git忽略。`TABLEBUDDY_EVIDENCE_DIR` 可覆盖结果根目录；脚本会在其下分别建立 `browser-check/` 和 `startup-check/`。生成报告记录本次执行时间。
 
+Vue 版浏览器检查还覆盖人数筛选、换桌恢复、大字模式、规则抽屉和鼠标移出背景后的圆圈位置。
+
 检查覆盖教学状态、参数错误、双语提示、问答日志、重置、规则数据、限流、静态缓存和HTTP接口。模型分支使用可控模拟响应，手机布局使用浏览器尺寸模拟；真实模型、手机真机、微信内访问与真人使用效果列入后续验证。
 
 日志覆盖开局前查询及当前教学过程，包含暂停和结束后的查询事件；导出JSON的 `setupEvents` 保存开局前事件，`session.logs` 保存教学会话事件，`phase` 标记查询阶段。重置会同时清除这些记录、问题输入和进行中的查询。
@@ -232,7 +233,7 @@ It breaks the first game into short teaching steps, with optional examples, prev
 
 **Student project prototype.** See [package.json](web/package.json) for the current version. A bilingual web interface, teaching-state management, rule-retrieval backend and configurable model adapter are implemented. The project has not been publicly deployed; live model integration and effectiveness with real players still need validation.
 
-![TableBuddy English desktop interface](docs/images/desktop-en.png)
+![TableBuddy Vue game lobby](docs/images/desktop-en.png)
 
 ### Goals
 
@@ -246,8 +247,10 @@ Following the project initiator’s research, the implementation shifted from a 
 
 | Feature | Current implementation |
 |---|---|
-| Three-stage Sky-Aqua UI | New-visitor starlight intro portal → Tier 1 dual-layer floral/blue-calligraphy spotlight lobby (mouse & touch-slide reveal) → Tier 2 static focus workspace |
-| Lightweight Host Pass | Optional zero-DB, low-memory (`<64KB`) signed nickname pass with custom venue/club header badge, instant guest mode and local fallback |
+| Vue setup | Enter as a guest and filter games by group size. Setup keeps the selected count and lets you change games |
+| Vue on phones | Browse a two-column catalog, enlarge lesson text and use the fixed controls. Close the rules drawer to return to the same step and example |
+| Vue transitions | An ink wash recedes to reveal the lobby. The blue circle follows the pointer or touch inside the backdrop and drifts when idle. Lessons use a static background |
+| Lightweight Host Pass | Optional zero-DB, signed nickname pass with custom venue/club header badge, instant guest mode and local fallback |
 | 6-game bilingual catalog | No Thanks!, UNO Classic, SanGuoSha, Goose Goose Duck, Aeon Trespass: Odyssey and spoiler-free Suspect No. 7 DM briefing |
 | Chinese and English | Switch languages in the header without losing the teaching step or expanded example; remember the preference in this browser |
 | Guided teaching | Objective, setup, actions, turn handover, scoring/deduction and a practice round |
@@ -255,20 +258,17 @@ Following the project initiator’s research, the implementation shifted from a 
 | Teaching feedback & click FX | Examples, previous-step review, pause/resume and CSP-safe Canvas water-ripple click feedback |
 | Rule lookup | Retrieve rule excerpts for the selected game and edition with source links |
 | Optional model explanations | Call a server-configured model; fall back to rule excerpts when unavailable |
-| Local progress | Save an unfinished guide across games and restore it after reloading |
+| Local progress | Resume the most recent unfinished guide from the lobby. Starting a new lesson replaces the saved session |
 | Event export | Export local teaching events for review |
 | Startup handling | Reuse a matching running service, or try another port when necessary |
 
 Chinese and English questions can be entered in either interface language. Returned excerpts and guidance follow the selected interface language. Changing language clears a previous answer so the question can be submitted again; it does not reset teaching progress. When a model is configured, its prompt requests the selected output language, but the actual reply still needs validation.
 
-<details>
-<summary>English mobile-size preview</summary>
+Vue on a simulated phone (390 × 844). Select six players, open No Thanks! and check a rule without leaving step two.
 
-<p align="center">
-  <img src="docs/images/mobile-en.png" alt="TableBuddy teaching interface at a mobile viewport size" width="320">
-</p>
-
-</details>
+| Filter by group size | Large text | Rule lookup |
+|:---:|:---:|:---:|
+| <img src="docs/images/mobile-lobby-en.png" alt="Filter by group size" width="240"> | <img src="docs/images/mobile-en.png" alt="Large text" width="240"> | <img src="docs/images/mobile-rules-en.png" alt="Rule lookup" width="240"> |
 
 ### Quick start
 
@@ -347,7 +347,7 @@ The frontend uses Vue 3 Single-File Components (`.vue`), the Composition API and
 | `web/vite.config.mjs` | Vue build configuration |
 | `web/scripts/` | Build-and-start launcher and development server |
 | `web/src/game.mjs` & `games-catalog.mjs` | Six versioned bilingual game packages, summaries, teaching steps and sources |
-| `web/src/portal-store.mjs` | Bounded `<64KB` visitor IP hash tracker and signed Host Pass store |
+| `web/src/portal-store.mjs` | Bounded visitor IP hash tracker and signed Host Pass store |
 | `web/src/core.mjs` | Teaching state and scoring logic |
 | `web/src/assistant.mjs` | Rule retrieval, model adapter and fallbacks |
 | `web/server.mjs` | Web assets and API service |
@@ -378,6 +378,8 @@ The Vue edition also provides `npm run test:startup`, covering production startu
 
 Browser evidence is written to `web/test-results/browser-check/`, and startup evidence to `web/test-results/startup-check/`. Both are ignored by Git. `TABLEBUDDY_EVIDENCE_DIR` overrides the output base; scripts create separate `browser-check/` and `startup-check/` subdirectories. Reports record their actual execution time.
 
+Vue browser checks include group-size filtering, session recovery after changing games, large text, the rules drawer and idle spotlight placement.
+
 Checks cover state, invalid inputs, localized feedback, question logs, reset, rule data, rolling rate limits, asset caching and HTTP behavior. Model responses are mocked and mobile layouts use viewport simulation; live models, physical phones, WeChat and real-player outcomes remain evaluation tasks.
 
 Exports include setup queries in `setupEvents` and teaching-session events in `session.logs`, including paused and completed-session queries. Query events carry a `phase` field. Reset clears these records, the typed question and any pending request.
@@ -391,7 +393,7 @@ Local command-line clients may omit Origin. Browser cross-site requests are reje
 3. Run real newcomer sessions and record teaching time, repeated explanations, rule mistakes and interaction burden.
 4. Refine the guide and test hosts’ willingness to reuse or pay per session.
 
-An optional in-memory Lightweight Host Pass (`<64KB`, zero database) is included for local demos and venue/club title badges; cross-device synchronization, online payments, persistent cloud accounts and public deployment are not implemented. GitHub hosts the repository; pushing this code does not automatically run its Node backend.
+An optional in-memory Lightweight Host Pass (no external database) is included for local demos and venue/club title badges; cross-device synchronization, online payments, persistent cloud accounts and public deployment are not implemented. GitHub hosts the repository; pushing this code does not automatically run its Node backend.
 
 ### Practice and collaboration
 

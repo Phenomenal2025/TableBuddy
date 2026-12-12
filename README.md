@@ -14,15 +14,17 @@
 
 本仓库保留两个可以独立运行的网页版：**原生版**与**Vue版**。当前为学生课程实践原型，已实现规则检索和可配置的模型接口，真实模型效果、真人使用效果和付费意愿仍待验证。
 
-![开局搭子 TableBuddy 中文桌面界面](tablebuddy-vue/docs/images/desktop.png)
+![开局搭子 Vue 版游戏大厅](tablebuddy-vue/docs/images/desktop.png)
 
 ### 可以做什么
 
 | 功能 | 说明 |
 |---|---|
 | 多游戏与零剧透导引 | Vue版内置6款桌游与剧本杀（No Thanks!、UNO、三国杀、鹅鸭杀、永世侵入：奥德赛、第七号嫌疑人），原生版保留单款基线 |
-| 三级天蓝水蓝界面（Vue版） | 新访客星芒水波引入门户 → 第一级双层蓝白遮罩交互大厅（白底蓝碎花＋鼠标/手指滑动显露蓝底白色花体字圆） → 第二级静态护眼专注教学台 |
-| 轻量桌长通行证（Vue版） | 可选的无数据库低内存（`<64KB`）昵称通行证与门店/社团冠名徽章，也支持免登录直接开局 |
+| Vue 版开局流程 | 免登录进入大厅，按人数筛选游戏。设置页自动带入人数，点击“更换游戏”可重新选择 |
+| Vue 版手机教学 | 双列游戏卡片、大字模式和底部固定操作栏。打开“查规则”可查看出处，关闭后保留步骤和例子 |
+| Vue 版转场 | 欢迎页的深蓝墨迹随粒子向下退去。大厅蓝色圆圈在背景内跟随鼠标或手指，移出后恢复浮动。教学台使用静态背景 |
+| 轻量桌长通行证（Vue版） | 可选的无数据库昵称通行证与门店/社团冠名徽章，也支持免登录直接开局 |
 | 分步带新 | 按目标、准备、行动、回合交接、计分/推理、首轮练习推进 |
 | 根据经验与人数调整 | 新手查看完整解释，熟手使用简版说明；开局提示按所选游戏与本桌人数动态生成 |
 | 按需举例与回看 | 举例不跳步，也可以返回上一步重新确认 |
@@ -35,16 +37,11 @@
 
 初期希望验证的收益方式包括组局者按场使用、桌游店带新辅助等，尚未实现在线支付，也没有已验证的收入数据。
 
-<details>
-<summary>查看手机尺寸教学界面</summary>
+Vue 版手机演示（浏览器模拟 390 × 844）。在大厅选择 6 人，进入 No Thanks!，第 2 步会提示每人发 9 枚筹码。查完规则可回到同一步。
 
-<p align="center">
-  <img src="tablebuddy-vue/docs/images/mobile.png" alt="开局搭子 TableBuddy 中文手机尺寸教学界面" width="320">
-</p>
-
-手机图片来自浏览器尺寸模拟。
-
-</details>
+| 按人数选游戏 | 大字教学 | 查规则 |
+|:---:|:---:|:---:|
+| <img src="tablebuddy-vue/docs/images/mobile-lobby.png" alt="按人数选游戏" width="240"> | <img src="tablebuddy-vue/docs/images/mobile.png" alt="大字教学" width="240"> | <img src="tablebuddy-vue/docs/images/mobile-rules.png" alt="查规则" width="240"> |
 
 ### 两个版本怎么选
 
@@ -170,7 +167,7 @@ flowchart TD
 │  │  ├─ src/composables/            语言、门户登录、教学和问答状态
 │  │  ├─ src/game.mjs                默认游戏与多游戏统一检索导出
 │  │  ├─ src/games-catalog.mjs       新增5款桌游与剧本杀双语规则包
-│  │  ├─ src/portal-store.mjs        低内存（<64KB）访客IP摘要与轻量通行证
+│  │  ├─ src/portal-store.mjs        有界存储的访客IP摘要与轻量通行证
 │  │  ├─ src/core.mjs                跨游戏教学状态与计分逻辑
 │  │  ├─ src/assistant.mjs           服务端按游戏检索、模型适配与回退
 │  │  ├─ scripts/                    编译启动与开发服务
@@ -201,6 +198,8 @@ Vue版另提供 `npm run test:startup`，覆盖生产启动、重复启动、端
 
 浏览器结果保存在 `web/test-results/browser-check/`，启动结果保存在 `web/test-results/startup-check/`，均由Git忽略。`TABLEBUDDY_EVIDENCE_DIR` 可覆盖结果根目录；脚本会在其下分别建立 `browser-check/` 和 `startup-check/`。生成报告记录本次执行时间。
 
+Vue 版浏览器检查还覆盖人数筛选、换桌恢复、大字模式、规则抽屉和鼠标移出背景后的圆圈位置。
+
 检查覆盖教学状态、参数错误、双语提示、问答日志、重置、规则数据、限流、静态缓存和HTTP接口。模型分支使用可控模拟响应，手机布局使用浏览器尺寸模拟；真实模型、手机真机、微信内访问与真人使用效果列入后续验证。
 
 日志覆盖开局前查询及当前教学过程，包含暂停和结束后的查询事件；导出JSON的 `setupEvents` 保存开局前事件，`session.logs` 保存教学会话事件，`phase` 标记查询阶段。重置会同时清除这些记录、问题输入和进行中的查询。
@@ -223,15 +222,17 @@ The initial focus is on young adults gathering in mainland China. Hosts often re
 
 This repository contains two independently runnable web editions: **vanilla** and **Vue**. It is a student project prototype with rule retrieval and a configurable model adapter. Live model quality, effectiveness with real players and willingness to pay still need validation.
 
-![TableBuddy English desktop interface](tablebuddy-vue/docs/images/desktop-en.png)
+![TableBuddy Vue game lobby](tablebuddy-vue/docs/images/desktop-en.png)
 
 ### Features
 
 | Feature | Implementation |
 |---|---|
 | Multi-game catalog (Vue) | 6 bilingual packages (No Thanks!, UNO Classic, SanGuoSha, Goose Goose Duck, Aeon Trespass: Odyssey, spoiler-free Suspect No. 7); vanilla keeps the single-game baseline |
-| Three-stage Sky-Aqua UI (Vue) | New-visitor starlight intro portal → Tier 1 dual-layer floral/blue-calligraphy spotlight lobby (mouse & touch-slide reveal) → Tier 2 static focus workspace |
-| Lightweight Host Pass (Vue) | Optional zero-DB, ultra-low-memory (`<64KB`) signed nickname pass and custom venue/club header badge, alongside instant guest access |
+| Vue setup | Enter as a guest and filter games by group size. Setup keeps the selected count and lets you change games |
+| Vue on phones | Browse a two-column catalog, enlarge lesson text and use the fixed controls. Close the rules drawer to return to the same step and example |
+| Vue transitions | An ink wash recedes to reveal the lobby. The blue circle follows the pointer or touch inside the backdrop and drifts when idle. Lessons use a static background |
+| Lightweight Host Pass (Vue) | Optional zero-DB, signed nickname pass and custom venue/club header badge, alongside instant guest access |
 | Guided teaching | Objective, setup, actions, turn handover, scoring/deduction and a practice round |
 | Experience & headcount-aware | Full or short descriptions, with dynamic setup guidance tailored to the selected game and player count |
 | Examples and review | Request an example without advancing, or return to the previous step |
@@ -244,16 +245,11 @@ This repository contains two independently runnable web editions: **vanilla** an
 
 Potential revenue experiments include per-session access for hosts and onboarding support for board-game venues. Payments and revenue have not been validated or implemented.
 
-<details>
-<summary>English mobile-size preview</summary>
+Vue on a simulated phone (390 × 844). Select six players, open No Thanks! and check a rule without leaving step two.
 
-<p align="center">
-  <img src="tablebuddy-vue/docs/images/mobile-en.png" alt="TableBuddy English teaching interface at a simulated mobile viewport" width="320">
-</p>
-
-Mobile images are browser viewport simulations.
-
-</details>
+| Filter by group size | Large text | Rule lookup |
+|:---:|:---:|:---:|
+| <img src="tablebuddy-vue/docs/images/mobile-lobby-en.png" alt="Filter by group size" width="240"> | <img src="tablebuddy-vue/docs/images/mobile-en.png" alt="Large text" width="240"> | <img src="tablebuddy-vue/docs/images/mobile-rules-en.png" alt="Rule lookup" width="240"> |
 
 ### Choose an edition
 
@@ -337,7 +333,7 @@ Both editions follow the architecture shown above: browser teaching state and lo
 | `tablebuddy-vue/web/` | Vue multi-game 3-stage frontend, Node API, build/start scripts and tests |
 | `tablebuddy-vue/web/src/components/` | Intro portal, dynamic/static hero backdrop, Tier 1 game lobby, header, setup, lesson, completion, rule lookup and source lists |
 | `tablebuddy-vue/web/src/composables/` | Locale, portal stage & Host Pass, teaching/storage and cancellable request state |
-| `tablebuddy-vue/web/src/games-catalog.mjs` & `portal-store.mjs` | Additional 5 bilingual game packages and bounded `<64KB` visitor IP / Host Pass store |
+| `tablebuddy-vue/web/src/games-catalog.mjs` & `portal-store.mjs` | Additional 5 bilingual game packages and bounded visitor IP / Host Pass store |
 | Each edition’s `src/game.mjs` and `src/core.mjs` | Rules, teaching steps, state transitions and scoring |
 | Each edition’s `src/assistant.mjs` | Server-side retrieval, model adapter and fallback |
 | Each edition’s `docs/images/` | Screenshots |
@@ -359,6 +355,8 @@ npm run test:browser
 The Vue edition also provides `npm run test:startup`, covering production startup, reuse, occupied ports, the development proxy and direct Vite invocation. Both browser suites use project-local Playwright. Run `npx playwright install chromium` if no suitable browser is installed, or set `TABLEBUDDY_CHROME` to a browser executable.
 
 Browser evidence is written to `web/test-results/browser-check/`, and startup evidence to `web/test-results/startup-check/`. Both are ignored by Git. `TABLEBUDDY_EVIDENCE_DIR` overrides the output base; scripts create separate `browser-check/` and `startup-check/` subdirectories. Reports record their actual execution time.
+
+Vue browser checks include group-size filtering, session recovery after changing games, large text, the rules drawer and idle spotlight placement.
 
 Checks cover state, invalid inputs, localized feedback, question logs, reset, rule data, rolling rate limits, asset caching and HTTP behavior. Model responses are mocked and mobile layouts use viewport simulation; live models, physical phones, WeChat and real-player outcomes remain evaluation tasks.
 
